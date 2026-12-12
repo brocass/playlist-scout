@@ -104,6 +104,21 @@ does, because a public API cannot add to your account anonymously.
    **Connect YouTube**, approve. Leave *Redirect URI* empty to use the address
    you are browsing from.
 
+**"Access blocked: … has not completed the Google verification process"** means
+the app is still in *Testing* and the account you signed in with is not an
+approved tester. OAuth consent screen → **Test users → Add users**, add that
+exact address, and retry. Being the project owner does not count as a test user.
+
+Then **Publish app** on the same screen. While the app is in *Testing*, Google
+expires refresh tokens after 7 days, so the connection silently dies every week.
+Publishing without verification is fine for personal use: you will see an
+"unverified app" warning once, click *Advanced → Go to …*, and the token then
+persists.
+
+If you reused an OAuth client from another project (the consent screen shows
+that project's app name), make sure **YouTube Data API v3** is enabled in *that*
+project — otherwise inserts fail with `accessNotConfigured`.
+
 Quota: each playlist insert costs 50 units of the 10,000/day default, so
 ~200 accepted videos per day. Everything else in the app is free.
 
