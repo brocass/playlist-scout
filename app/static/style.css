@@ -126,55 +126,9 @@ main {
 main.swapped { grid-template-columns: 440px minmax(0, 1fr); }
 main.swapped .listcol { order: -1; }
 
-@media (max-width: 1050px) {
-  main, main.swapped {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 14px 14px 32px;
-  }
-  main.swapped .listcol { order: 0; }
-  /* sticky only makes sense side by side; in one column it slides over the list */
-  .playercol { position: static; }
-  .playerwrap { max-width: 100%; }
-  .item { grid-template-columns: 140px minmax(0, 1fr) auto; }
-}
 
-@media (max-width: 640px) {
-  header {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-  .brand { font-size: 15px; }
-  .searchbox { order: 5; flex-basis: 100%; max-width: none; height: 36px; }
-  #summary { display: none; }
-  .header-actions { gap: 6px; }
-  .header-actions .btn { padding: 6px 11px; font-size: 13px; }
-  #swapBtn { display: none; }
 
-  .playerinfo { padding: 10px 0 0; }
-  .playerinfo h2 { font-size: 16px; }
-  .pmeta { font-size: 12px; margin-bottom: 10px; }
-  .pactions { gap: 6px; }
-  .pactions .btn { flex: 1 1 auto; text-align: center; padding: 8px 10px; font-size: 13px; }
-  .hint { display: none; }
 
-  .listhead { gap: 6px; }
-  .chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
-  .chip { flex: 0 0 auto; }
-  .item { grid-template-columns: 112px minmax(0, 1fr); gap: 8px; padding: 5px; }
-  .item .t { font-size: 13px; }
-  .item .rowactions { flex-direction: row; opacity: 1; }
-  .iconbtn { width: 30px; height: 30px; }
-
-  .modal { padding: 0; align-items: flex-end; }
-  .sheet { max-height: 94vh; border-radius: 14px 14px 0 0; }
-  .tabs { overflow-x: auto; }
-  .tabs button { flex: 0 0 auto; }
-  .grid2 { grid-template-columns: 1fr; }
-  .sheet .foot { flex-wrap: wrap; }
-}
 
 .playercol { position: sticky; top: 76px; }
 
@@ -405,3 +359,54 @@ select.sort:focus { outline: none; border-color: #555; }
 }
 #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 #toast.err { background: #ffb4b4; }
+
+/* ------------------------------------------------------------ responsive */
+@media (max-width: 1050px) {
+  main, main.swapped {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 14px 32px;
+  }
+  main.swapped .listcol { order: 0; }
+  /* sticky only makes sense side by side; in one column it slides over the list */
+  .playercol { position: static; }
+  .playerwrap { max-width: 100%; }
+  .item { grid-template-columns: 140px minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 640px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .brand { font-size: 15px; }
+  .searchbox { order: 5; flex-basis: 100%; max-width: none; height: 36px; }
+  #summary { display: none; }
+  .header-actions { gap: 6px; }
+  .header-actions .btn { padding: 6px 11px; font-size: 13px; }
+  #swapBtn { display: none; }
+
+  .playerinfo { padding: 10px 0 0; }
+  .playerinfo h2 { font-size: 16px; }
+  .pmeta { font-size: 12px; margin-bottom: 10px; }
+  .pactions { gap: 6px; }
+  .pactions .btn { flex: 1 1 auto; text-align: center; padding: 8px 10px; font-size: 13px; }
+  .hint { display: none; }
+
+  .listhead { gap: 6px; }
+  .chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .chip { flex: 0 0 auto; }
+  .item { grid-template-columns: 112px minmax(0, 1fr); gap: 8px; padding: 5px; }
+  .item .t { font-size: 13px; }
+  .item .rowactions { flex-direction: row; opacity: 1; }
+  .iconbtn { width: 30px; height: 30px; }
+
+  .modal { padding: 0; align-items: flex-end; }
+  .sheet { max-height: 94vh; border-radius: 14px 14px 0 0; }
+  .tabs { overflow-x: auto; }
+  .tabs button { flex: 0 0 auto; }
+  .grid2 { grid-template-columns: 1fr; }
+  .sheet .foot { flex-wrap: wrap; }
+}
