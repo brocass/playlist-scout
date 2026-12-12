@@ -541,12 +541,13 @@ function renderForm(tab) {
       </div>
       <div class="field">
         <label>Cleanup</label>
-        <button class="btn small" id="restoreHidden">Restore every hidden video</button>
-        <div class="help">Re-runs the filter on the next match pass.</div>
+        <button class="btn small" id="restoreHidden">Re-check filtered videos</button>
+        <div class="help">Changing a filter above does this automatically; this button is for
+        re-running it by hand. Manually dismissed videos stay dismissed.</div>
       </div>`;
     $('#restoreHidden').onclick = async () => {
       await api('/api/items/restore_all', { method: 'POST' });
-      toast('Hidden videos restored');
+      toast('Re-checking filtered videos');
       await loadItems();
     };
   }

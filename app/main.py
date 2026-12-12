@@ -103,16 +103,25 @@ def api_settings():
     return db.settings_public()
 
 
+FILTER_KEYS = {"min_duration", "max_duration", "exclude_patterns",
+               "exclude_shorts", "max_age_days"}
+
+
 @app.post("/api/settings")
 async def api_save_settings(request: Request):
     payload = await request.json()
     allowed = set(config.DEFAULTS)
+    filters_changed = False
     for key, value in payload.items():
-        if key not in allowed:
+        if key not in allowed or value == "***":
             continue
-        if value == "***":
-            continue
+        if key in FILTER_KEYS and str(value) != str(db.get_setting(key, "")):
+            filters_changed = True
         db.set_setting(key, value)
+    if filters_changed:
+        # filtered is not final: re-run the filters with the new values
+        db.run("UPDATE videos SET state = 'new', error = NULL WHERE state = 'filtered'")
+        jobs.start("match", jobs.match)
     return db.settings_public()
 
 
@@ -230,9 +239,10 @@ def api_restore(video_id: str):
 
 
 @app.post("/api/items/restore_all")
-def api_restore_hidden():
-    db.run("UPDATE videos SET state = 'new' WHERE state = 'dismissed'")
-    return {"ok": True}
+async def api_restore_hidden():
+    db.run("UPDATE videos SET state = 'new', error = NULL WHERE state = 'filtered'")
+    started = jobs.start("match", jobs.match)
+    return {"ok": True, "started": started}
 
 
 # --------------------------------------------------------------------------
