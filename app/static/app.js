@@ -275,6 +275,11 @@ function selectItem(index, play = true) {
   renderPlayer();
   const active = document.querySelector('.item.active');
   if (active) active.scrollIntoView({ block: 'nearest' });
+  if (play && window.innerWidth <= 1050) {
+    const player = document.querySelector('.playerwrap');
+    const top = player.getBoundingClientRect().top;
+    if (top < 0) player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 /* ----------------------------------------------------------------- actions */

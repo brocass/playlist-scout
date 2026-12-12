@@ -11,7 +11,9 @@ if [ "$(id -u)" = "0" ]; then
   mkdir -p "$DATA_DIR"
   chown -R "$PUID:$PGID" "$DATA_DIR"
   exec gosu "$PUID:$PGID" \
-    python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"
+    python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" \
+      --proxy-headers --forwarded-allow-ips="*"
 fi
 
-exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT"
+exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" \
+      --proxy-headers --forwarded-allow-ips="*"

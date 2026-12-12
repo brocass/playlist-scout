@@ -13,8 +13,8 @@ services:
       MUSIC_DIR: /music
       VIDEO_DIR: /videos
       DATA_DIR: /data
-      # Optional HTTP basic auth password:
-      # SCOUT_PASSWORD: changeme
+      # HTTP basic auth, kept in .env (gitignored) because this is public:
+      SCOUT_PASSWORD: "${SCOUT_PASSWORD:-}"
       # Used to build the OAuth redirect when the UI is not on localhost:
       # PUBLIC_URL: http://192.168.0.2:8181
     volumes:
