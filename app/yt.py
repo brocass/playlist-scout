@@ -278,6 +278,26 @@ async def account_info() -> dict:
     return {"id": items[0]["id"], "title": items[0]["snippet"]["title"]}
 
 
+async def playlist_info(playlist_id: str) -> dict | None:
+    """Who owns a playlist, readable with any valid token."""
+    token = await access_token()
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.get(
+            f"{API_BASE}/playlists",
+            params={"part": "snippet", "id": playlist_id},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    if response.status_code != 200:
+        return None
+    items = response.json().get("items") or []
+    if not items:
+        return None
+    snippet = items[0]["snippet"]
+    return {"title": snippet.get("title", ""),
+            "channel_id": snippet.get("channelId", ""),
+            "channel_title": snippet.get("channelTitle", "")}
+
+
 async def my_playlists() -> dict:
     """The playlists the connected account can actually edit."""
     token = await access_token()

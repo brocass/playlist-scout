@@ -628,6 +628,15 @@ async function checkOwnership() {
     if (data.owned) {
       box.innerHTML = `<span class="dot ok"></span><span style="flex:1">Target playlist
         <code>${esc(data.target)}</code> is owned by this account, so Accept works.</span>`;
+    } else if (data.target_owner && data.target_owner.channel_id
+               && data.target_owner.channel_id !== data.account_id) {
+      box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Target playlist
+        <code>${esc(data.target)}</code> belongs to the channel
+        <b>${esc(data.target_owner.channel_title)}</b>
+        (<code>${esc(data.target_owner.channel_id)}</code>), but you are connected as
+        <b>${esc(data.account)}</b> (<code>${esc(data.account_id)}</code>) — a different
+        channel with the same name. Reconnect and pick the <i>other</i> entry in Google's
+        account chooser.</span>`;
     } else {
       box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Target playlist
         <code>${esc(data.target)}</code> is <b>not</b> among the ${data.count} playlists of

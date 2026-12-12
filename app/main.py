@@ -106,15 +106,19 @@ async def api_youtube_check():
     target = db.get_setting("target_playlist")
     try:
         data = await yt.my_playlists()
+        me = await yt.account_info()
+        owner = await yt.playlist_info(target)
     except Exception as exc:  # noqa: BLE001
         return {"connected": True, "error": str(exc)[:300]}
     playlists = data["playlists"]
     return {
         "connected": True,
-        "account": db.get_setting("oauth_account", ""),
+        "account": me.get("title", ""),
+        "account_id": me.get("id", ""),
         "target": target,
         "count": len(playlists),
         "owned": any(item["id"] == target for item in playlists),
+        "target_owner": owner,
         "playlists": playlists,
     }
 
