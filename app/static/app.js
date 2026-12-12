@@ -532,6 +532,13 @@ function renderForm(tab) {
         <label>Discard Shorts (#shorts)</label>
       </div>
       <div class="field">
+        <label>Must contain (regex)</label>
+        <input data-key="require_patterns" value="${esc(state.draft.require_patterns || '')}"
+          placeholder="e.g. video|official">
+        <div class="help">Only titles matching this are offered. Case-insensitive, matched
+        against the whole title including the artist name. Leave empty for no requirement.</div>
+      </div>
+      <div class="field">
         <label>Exclude titles matching (regex)</label>
         <textarea data-key="exclude_patterns" rows="3">${esc(state.draft.exclude_patterns || '')}</textarea>
         <div class="help">Case-insensitive. Matches are hidden under the “Hidden” tab, not deleted.</div>

@@ -165,6 +165,7 @@ The scanner understands both `Artist - Title.mp4` and
 | `resolve_threshold` | how strict the artist→channel match is (0.66 default) |
 | `channels_per_artist` | how many channels per artist (official, VEVO, Topic) |
 | `exclude_patterns` | case-insensitive regex of titles to hide |
+| `require_patterns` | only titles matching this regex are offered (e.g. `video`) |
 | `min_duration` / `max_duration` | shorts and mixes/livestreams are filtered out |
 | `max_age_days` | how far back the first run looks (90 by default; 0 = everything) |
 

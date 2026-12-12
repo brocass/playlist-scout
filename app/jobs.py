@@ -534,13 +534,28 @@ async def poll_feeds(job: str = "poll_feeds") -> str:
 # Matching / filtering
 # --------------------------------------------------------------------------
 
-def _title_ok(title: str) -> tuple[bool, str]:
-    patterns = db.get_setting("exclude_patterns") or ""
-    if patterns and re.search(patterns, title or "", re.IGNORECASE):
+def _compiled(setting: str):
+    value = db.get_setting(setting) or ""
+    if not value:
+        return None
+    try:
+        return re.compile(value, re.IGNORECASE)
+    except re.error:
+        return None
+
+
+def _title_ok(title: str, exclude_re=None, require_re=None, exclude_shorts=True):
+    title = title or ""
+    if exclude_re is None and require_re is None:
+        exclude_re = _compiled("exclude_patterns")
+        require_re = _compiled("require_patterns")
+        exclude_shorts = bool(db.get_int("exclude_shorts", 1))
+    if exclude_re and exclude_re.search(title):
         return False, "excluded keyword"
-    if db.get_int("exclude_shorts", 1) and re.search(r"#shorts\b", title or "",
-                                                      re.IGNORECASE):
+    if exclude_shorts and re.search(r"#shorts\b", title, re.IGNORECASE):
         return False, "short"
+    if require_re and not require_re.search(title):
+        return False, "missing required keyword"
     return True, ""
 
 
@@ -560,10 +575,15 @@ async def match(job: str = "match") -> str:
     )
     db.job_progress(job, total=len(rows))
 
+    exclude_re = _compiled("exclude_patterns")
+    require_re = _compiled("require_patterns")
+    exclude_shorts = bool(db.get_int("exclude_shorts", 1))
+
     # a lost filter reason is only cosmetic, but rebuild them when it happens
     for broken in db.rows("SELECT id, title FROM videos WHERE state = 'filtered' "
                           "AND (error IS NULL OR error = '')"):
-        ok, reason = _title_ok(broken["title"] or "")
+        ok, reason = _title_ok(broken["title"] or "", exclude_re, require_re,
+                               exclude_shorts)
         db.run("UPDATE videos SET error = ? WHERE id = ?",
                (reason or "filtered", broken["id"]))
 
@@ -575,7 +595,8 @@ async def match(job: str = "match") -> str:
         if row["video_id"] in owned:
             db.run("UPDATE videos SET state = 'owned' WHERE id = ?", (row["id"],))
             continue
-        ok, reason = _title_ok(row["title"] or "")
+        ok, reason = _title_ok(row["title"] or "", exclude_re, require_re,
+                               exclude_shorts)
         if not ok:
             db.run("UPDATE videos SET state = 'filtered', error = ? WHERE id = ?",
                    (reason, row["id"]))

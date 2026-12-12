@@ -1,6 +1,7 @@
 """HTTP layer: JSON API plus the single-page UI."""
 import asyncio
 import base64
+import re
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -104,7 +105,8 @@ def api_settings():
 
 
 FILTER_KEYS = {"min_duration", "max_duration", "exclude_patterns",
-               "exclude_shorts", "max_age_days"}
+               "require_patterns", "exclude_shorts", "max_age_days"}
+REGEX_KEYS = {"exclude_patterns", "require_patterns"}
 
 
 @app.post("/api/settings")
@@ -115,6 +117,11 @@ async def api_save_settings(request: Request):
     for key, value in payload.items():
         if key not in allowed or value == "***":
             continue
+        if key in REGEX_KEYS and value:
+            try:
+                re.compile(str(value))
+            except re.error as exc:
+                raise HTTPException(400, f"Invalid regex for {key}: {exc}") from exc
         if key in FILTER_KEYS and str(value) != str(db.get_setting(key, "")):
             filters_changed = True
         db.set_setting(key, value)

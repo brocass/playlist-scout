@@ -42,6 +42,7 @@ DEFAULTS = {
     "min_duration": "45",
     "max_duration": "1800",
     "exclude_shorts": "1",
+    "require_patterns": "",
     "exclude_patterns": (
         "official audio|lyric video|lyrics|full album|album stream|"
         "dj set|live at|interview|teaser|trailer|#shorts|reaction"
