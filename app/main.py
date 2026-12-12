@@ -49,6 +49,15 @@ async def basic_auth(request: Request, call_next):
                     headers={"WWW-Authenticate": 'Basic realm="Playlist Scout"'})
 
 
+@app.middleware("http")
+async def revalidate_assets(request: Request, call_next):
+    """Browsers were serving a stale stylesheet after upgrades."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
+
+
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
