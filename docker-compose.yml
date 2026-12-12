@@ -1,0 +1,23 @@
+services:
+  playlist-scout:
+    build: .
+    image: playlist-scout:latest
+    container_name: playlist-scout
+    restart: unless-stopped
+    ports:
+      - "${SCOUT_PORT:-8181}:8080"
+    environment:
+      TZ: Europe/London
+      PUID: 1000
+      PGID: 1000
+      MUSIC_DIR: /music
+      VIDEO_DIR: /videos
+      DATA_DIR: /data
+      # Optional HTTP basic auth password:
+      # SCOUT_PASSWORD: changeme
+      # Used to build the OAuth redirect when the UI is not on localhost:
+      # PUBLIC_URL: http://192.168.0.2:8181
+    volumes:
+      - "/mnt/pool/Music/Music:/music:ro"
+      - "/mnt/pool/Videos/Music Videos:/videos:ro"
+      - ./data:/data

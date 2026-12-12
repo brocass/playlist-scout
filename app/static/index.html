@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playlist Scout</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff0033'/><path d='M40 30l28 20-28 20z' fill='white'/></svg>">
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="logo">▶</span> Playlist Scout</div>
+  <div class="searchbox">
+    <span style="color:#717171">⌕</span>
+    <input id="search" placeholder="Search titles or artists" autocomplete="off">
+  </div>
+  <div class="spacer"></div>
+  <div class="header-actions">
+    <span id="summary" style="color:#717171;font-size:12px"></span>
+    <button class="btn" id="syncBtn">Sync now</button>
+    <button class="btn ghost" id="swapBtn" title="Swap sides">⇆</button>
+    <button class="btn" id="settingsBtn">Settings</button>
+  </div>
+</header>
+
+<div class="jobbar" id="jobbar">
+  <span id="joblabel">Working…</span>
+  <div class="track"><i id="jobfill"></i></div>
+  <span id="jobpct"></span>
+</div>
+
+<main id="main">
+  <section class="playercol">
+    <div class="playerwrap" id="playerwrap">
+      <div class="placeholder"><span><b>Nothing playing yet</b>Pick a video from the playlist, or run a sync.</span></div>
+    </div>
+    <div class="playerinfo">
+      <h2 id="ptitle">Playlist Scout</h2>
+      <div class="pmeta" id="pmeta">New music videos from the artists in your library</div>
+      <div class="pactions">
+        <button class="btn primary" id="pAdd" disabled>Add to YouTube playlist</button>
+        <button class="btn" id="pDismiss" disabled>Not interested</button>
+        <a class="btn ghost" id="pOpen" href="#" target="_blank" rel="noreferrer" style="display:none">Open on YouTube ↗</a>
+      </div>
+      <div class="pnote" id="pnote"></div>
+      <div class="hint">
+        <kbd>j</kbd> / <kbd>↓</kbd> next · <kbd>k</kbd> / <kbd>↑</kbd> previous ·
+        <kbd>a</kbd> add to playlist · <kbd>x</kbd> dismiss · <kbd>/</kbd> search
+      </div>
+    </div>
+  </section>
+
+  <section class="listcol">
+    <div class="listhead">
+      <div class="chips" id="chips">
+        <button class="chip active" data-filter="new">New</button>
+        <button class="chip" data-filter="added">Added</button>
+        <button class="chip" data-filter="owned">In library</button>
+        <button class="chip" data-filter="hidden">Hidden</button>
+        <button class="chip" data-filter="all">All</button>
+      </div>
+      <div class="right">
+        <select class="sort" id="sort">
+          <option value="added">Date added</option>
+          <option value="published">Date published</option>
+          <option value="artist">Artist</option>
+          <option value="title">Title</option>
+        </select>
+      </div>
+    </div>
+    <div class="listhead" style="margin-top:-4px">
+      <span class="count" id="count">—</span>
+      <div class="right">
+        <button class="btn small" id="bulkBtn" style="display:none">Add first 20</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <header>
+      <h3>Settings</h3>
+      <button class="close" id="modalClose">✕</button>
+    </header>
+    <div class="tabs" id="tabs">
+      <button class="active" data-tab="general">General</button>
+      <button data-tab="youtube">YouTube</button>
+      <button data-tab="filters">Filtering</button>
+      <button data-tab="artists">Artists</button>
+    </div>
+    <div class="body" id="modalBody"></div>
+    <div class="foot">
+      <span class="msg" id="saveMsg"></span>
+      <button class="btn" id="modalClose2">Close</button>
+      <button class="btn primary" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
