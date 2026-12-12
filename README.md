@@ -74,10 +74,10 @@ music library ──► artist/channel index ──► YouTube channel RSS (free
    | Scan music library | indexes artist folders | seconds |
    | Index video folder | parses `Artist - Title.ext` | seconds |
    | Sync playlists | reads your playlists for known IDs | ~1 min per 2000 |
-   | Find artist channels | one YouTube search per artist | ~1–2 s each, batched |
+   | Find artist channels | searched, then checked against their uploads | ~2 s each, batched |
    | Check channels | polls every channel's RSS feed | minutes |
 
-   A 1000-artist library takes roughly 30–60 minutes to resolve end to end: every
+   A 1000-artist library takes roughly 10–25 minutes to resolve end to end: every
    artist costs a search, and likely channels are checked against their uploads
    before being trusted. Progress is shown in the bar at the top of the page, and
    the list fills in as channels are added — you do not need to wait for it.

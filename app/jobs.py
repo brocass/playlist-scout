@@ -355,7 +355,7 @@ async def resolve_channels(job: str = "resolve_channels", limit: int | None = No
     db.job_progress(job, total=len(pending))
     found = 0
     failures = 0
-    semaphore = asyncio.Semaphore(4)
+    semaphore = asyncio.Semaphore(6)
 
     async def work(row):
         nonlocal failures
@@ -383,7 +383,7 @@ async def resolve_channels(job: str = "resolve_channels", limit: int | None = No
                 )
             db.run("UPDATE artists SET resolved_at = ?, attempts = attempts + 1, "
                    "notes = NULL WHERE id = ?", (db.now(), row["id"]))
-            await asyncio.sleep(random.uniform(0.4, 1.0))
+            await asyncio.sleep(random.uniform(0.15, 0.4))
             return len(channels)
 
     tasks = [asyncio.create_task(work(row)) for row in pending]

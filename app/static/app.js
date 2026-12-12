@@ -97,6 +97,14 @@ async function loadBoot() {
   state.boot = await api('/api/bootstrap');
   state.draft = { ...state.boot.settings };
   const stats = state.boot.stats;
+  const metube = state.boot.settings.metube_url;
+  const metubeLink = $('#meTube');
+  if (metube) {
+    metubeLink.href = metube;
+    metubeLink.style.display = '';
+  } else {
+    metubeLink.style.display = 'none';
+  }
   $('#summary').textContent =
     `${stats.new} new · ${stats.artists} artists · ${stats.channels} channels`;
 }

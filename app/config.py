@@ -32,7 +32,7 @@ DEFAULTS = {
     "oauth_account": "",
     "channels_per_artist": "2",
     "resolve_threshold": "0.66",
-    "resolve_batch": "80",
+    "resolve_batch": "120",
     # Schedule (hours; 0 disables the timer)
     "poll_interval_hours": "12",
     "library_scan_hours": "12",
