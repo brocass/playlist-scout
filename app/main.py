@@ -99,6 +99,26 @@ async def api_run_job(name: str):
     return {"started": started, "running": jobs.is_running(name)}
 
 
+@app.get("/api/youtube/check")
+async def api_youtube_check():
+    if not db.get_setting("oauth_refresh_token"):
+        return {"connected": False}
+    target = db.get_setting("target_playlist")
+    try:
+        data = await yt.my_playlists()
+    except Exception as exc:  # noqa: BLE001
+        return {"connected": True, "error": str(exc)[:300]}
+    playlists = data["playlists"]
+    return {
+        "connected": True,
+        "account": db.get_setting("oauth_account", ""),
+        "target": target,
+        "count": len(playlists),
+        "owned": any(item["id"] == target for item in playlists),
+        "playlists": playlists,
+    }
+
+
 @app.get("/api/settings")
 def api_settings():
     return db.settings_public()

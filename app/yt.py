@@ -104,7 +104,7 @@ def search_channels(query: str, limit: int = 8) -> list:
     return out
 
 
-def channel_videos(channel_id: str, limit: int = 30) -> dict:
+def channel_videos(channel_id: str, limit: int = 30, tab: str = "videos") -> dict:
     """Recent uploads from a channel's Videos tab: id -> duration seconds.
 
     This is the cheap way to get durations. The per-video watch page is
@@ -113,7 +113,7 @@ def channel_videos(channel_id: str, limit: int = 30) -> dict:
     """
     opts = _opts(flat=True)
     opts["playlistend"] = limit
-    url = f"https://www.youtube.com/channel/{channel_id}/videos"
+    url = f"https://www.youtube.com/channel/{channel_id}/{tab}"
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False) or {}
     out = {}
@@ -278,6 +278,29 @@ async def account_info() -> dict:
     return {"id": items[0]["id"], "title": items[0]["snippet"]["title"]}
 
 
+async def my_playlists() -> dict:
+    """The playlists the connected account can actually edit."""
+    token = await access_token()
+    items, page = [], None
+    async with httpx.AsyncClient(timeout=30) as client:
+        while True:
+            params = {"part": "snippet", "mine": "true", "maxResults": "50"}
+            if page:
+                params["pageToken"] = page
+            response = await client.get(f"{API_BASE}/playlists", params=params,
+                                        headers={"Authorization": f"Bearer {token}"})
+            if response.status_code != 200:
+                raise RuntimeError(response.text[:300])
+            data = response.json()
+            for entry in data.get("items", []):
+                items.append({"id": entry["id"],
+                              "title": entry["snippet"].get("title", "")})
+            page = data.get("nextPageToken")
+            if not page:
+                break
+    return {"playlists": items}
+
+
 async def playlist_insert(video_id: str, playlist_id: str) -> str | None:
     """Add a video to a playlist. Returns an error string on failure."""
     token = await access_token()
@@ -306,4 +329,11 @@ async def playlist_insert(video_id: str, playlist_id: str) -> str | None:
         return None
     if "quotaExceeded" in reasons:
         return "YouTube API daily quota exhausted - try again tomorrow"
+    if "accessNotConfigured" in reasons:
+        return ("YouTube Data API v3 is not enabled in the Google Cloud project "
+                "that owns this client id")
+    if {"forbidden", "insufficientPermissions", "playlistItemsNotAccessible"} & set(reasons):
+        return ("The connected Google account cannot edit playlist "
+                f"{playlist_id}. It belongs to another account or brand channel - "
+                "reconnect with the account that owns it.")
     return f"{response.status_code}: {message or ' '.join(reasons)}"

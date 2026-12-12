@@ -460,6 +460,13 @@ async def _audit_channel(row, entries, force: bool = False) -> None:
     except Exception:  # noqa: BLE001 - listing is optional, retry later
         db.run("UPDATE channels SET audited_at = ? WHERE id = ?", (db.now(), row["id"]))
         return
+    shorts = {}
+    if db.get_int("exclude_shorts", 1):
+        try:
+            shorts = await _blocking(yt.channel_videos, row["channel_id"], limit,
+                                     "shorts", timeout=60)
+        except Exception:  # noqa: BLE001 - most channels have no shorts tab
+            shorts = {}
     for video_id, meta in listing.items():
         duration = meta.get("duration") if isinstance(meta, dict) else None
         if duration:
@@ -471,6 +478,10 @@ async def _audit_channel(row, entries, force: bool = False) -> None:
     for entry in entries:
         video_id = entry["video_id"]
         published = _ts(entry["published_at"])
+        if video_id in shorts:
+            db.run("UPDATE videos SET state = 'filtered', meta_checked = 1, error = ? "
+                   "WHERE video_id = ? AND state = 'new'", ("short", video_id))
+            continue
         if video_id in listing or not published:
             continue
         if published > now - 30 * 60:

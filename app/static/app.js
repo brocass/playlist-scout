@@ -489,6 +489,8 @@ function renderForm(tab) {
         <span style="flex:1">The saved redirect URI is <code>${esc(storedRedirect)}</code>
         but you are browsing from <code>${esc(currentRedirect)}</code>. Google requires
         them to match exactly.</span></div>` : ''}
+      <div class="status" id="ownership"><span class="dot"></span>
+        <span style="flex:1">Checking the connected account…</span></div>
       <div class="field">
         <label>Redirect URI — register exactly this in Google Cloud</label>
         <div class="help"><code style="color:#f1f1f1">${esc(redirectShown)}</code><br>
@@ -515,6 +517,7 @@ function renderForm(tab) {
             <span style="margin-left:auto;color:#666">${playlist.synced_at ? relTime(playlist.synced_at) : 'never'}</span>
           </div>`).join('') : '<div class="help">Nothing synced yet.</div>'}
       </div>`;
+    if (oauth.connected) checkOwnership();
   }
 
   if (tab === 'filters') {
@@ -606,6 +609,33 @@ async function saveSettings() {
     renderForm(currentTab);
   } catch (error) {
     toast(error.message, true);
+  }
+}
+
+async function checkOwnership() {
+  const box = $('#ownership');
+  if (!box) return;
+  try {
+    const data = await api('/api/youtube/check');
+    if (!data.connected) {
+      box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Not connected</span>`;
+      return;
+    }
+    if (data.error) {
+      box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Could not read the account: ${esc(data.error)}</span>`;
+      return;
+    }
+    if (data.owned) {
+      box.innerHTML = `<span class="dot ok"></span><span style="flex:1">Target playlist
+        <code>${esc(data.target)}</code> is owned by this account, so Accept works.</span>`;
+    } else {
+      box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Target playlist
+        <code>${esc(data.target)}</code> is <b>not</b> among the ${data.count} playlists of
+        <b>${esc(data.account || 'this account')}</b>, so Accept returns 403. Connect the
+        account (or brand channel) that owns it, or point this at one of those playlists.</span>`;
+    }
+  } catch (error) {
+    box.innerHTML = `<span class="dot bad"></span><span style="flex:1">${esc(error.message)}</span>`;
   }
 }
 
