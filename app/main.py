@@ -119,9 +119,15 @@ async def api_save_settings(request: Request):
             continue
         if key in REGEX_KEYS and value:
             try:
-                re.compile(str(value))
+                pattern = re.compile(str(value))
             except re.error as exc:
                 raise HTTPException(400, f"Invalid regex for {key}: {exc}") from exc
+            if pattern.search(""):
+                raise HTTPException(
+                    400,
+                    "That pattern can match an empty string, so it matches every "
+                    "title. This usually comes from a trailing '|' — finish the "
+                    "alternative or remove the separator.")
         if key in FILTER_KEYS and str(value) != str(db.get_setting(key, "")):
             filters_changed = True
         db.set_setting(key, value)
