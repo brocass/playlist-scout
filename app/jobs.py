@@ -3,6 +3,7 @@ import asyncio
 import random
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import PurePath
 
 import httpx
@@ -439,19 +440,23 @@ async def resolve_artist(artist_id: int) -> int:
 # Feed polling
 # --------------------------------------------------------------------------
 
-async def _audit_channel(row, feed) -> None:
-    """Fill in durations from the channel's Videos tab.
+async def _audit_channel(row, entries, force: bool = False) -> None:
+    """Fill in durations from the channel's Videos tab and bin the rest.
 
-    Videos from the feed that never show up there are Shorts, live streams,
-    community posts or premieres - we hide the recent ones.
+    ``entries`` are the channel's videos we still know nothing about. Anything
+    that is absent from the tab is a Short, a live stream, a community post or
+    a premiere. When the tab came back short of the page limit we know the
+    listing is complete, so absence is conclusive; otherwise only apply it to
+    the last month.
     """
     missing = db.one("SELECT COUNT(*) FROM videos WHERE channel_id = ? "
                      "AND duration IS NULL", (row["channel_id"],))[0]
     audited = row["audited_at"] if "audited_at" in row.keys() else None
-    if not missing or (audited and _ts(audited) > time.time() - 6 * 3600):
+    if not missing or (not force and audited and _ts(audited) > time.time() - 6 * 3600):
         return
+    limit = 50
     try:
-        listing = await _blocking(yt.channel_videos, row["channel_id"], 50, timeout=60)
+        listing = await _blocking(yt.channel_videos, row["channel_id"], limit, timeout=60)
     except Exception:  # noqa: BLE001 - listing is optional, retry later
         db.run("UPDATE channels SET audited_at = ? WHERE id = ?", (db.now(), row["id"]))
         return
@@ -462,16 +467,19 @@ async def _audit_channel(row, feed) -> None:
                    "THEN NULL ELSE error END WHERE video_id = ? AND duration IS NULL",
                    (duration, video_id))
     now = time.time()
-    for entry in feed["entries"]:
+    complete = len(listing) < limit
+    for entry in entries:
+        video_id = entry["video_id"]
         published = _ts(entry["published_at"])
-        if entry["video_id"] in listing or not published:
+        if video_id in listing or not published:
             continue
-        if published < now - 30 * 86400 or published > now - 2 * 3600:
+        if published > now - 30 * 60:
+            continue
+        if not complete and published < now - 30 * 86400:
             continue
         db.run("UPDATE videos SET state = 'filtered', meta_checked = 1, error = ? "
                "WHERE video_id = ? AND state = 'new'",
-               ("short, live or post - not in the channel's video list",
-                entry["video_id"]))
+               ("not in the channel's video list (short, live or post)", video_id))
     db.run("UPDATE channels SET audited_at = ? WHERE id = ?", (db.now(), row["id"]))
 
 
@@ -513,7 +521,7 @@ async def poll_feeds(job: str = "poll_feeds") -> str:
                          db.now()),
                     )
                     count += cur.rowcount or 0
-                await _audit_channel(row, feed)
+                await _audit_channel(row, feed["entries"], force=count > 0)
                 async with lock:
                     added += count
                     db.run("UPDATE channels SET last_polled = ?, last_error = NULL "
@@ -561,6 +569,37 @@ def _title_ok(title: str, exclude_re=None, require_re=None, exclude_shorts=True)
 
 async def match(job: str = "match") -> str:
     """Classify new videos: owned, filtered, or ready for review."""
+    max_age_days = db.get_int("max_age_days", 90)
+    if max_age_days > 0:
+        cutoff_iso = (datetime.now(timezone.utc)
+                      - timedelta(days=max_age_days)).isoformat(timespec="seconds")
+    else:
+        cutoff_iso = "0000"
+
+    # anything without a duration might be a short; ask its channel first
+    pending = db.rows(
+        "SELECT DISTINCT channel_id FROM videos WHERE state = 'new' "
+        "AND duration IS NULL AND channel_id IS NOT NULL AND published_at >= ? "
+        "LIMIT 200", (cutoff_iso,))
+    if pending:
+        db.job_progress(job, message=f"Checking {len(pending)} channels for shorts…")
+        semaphore = asyncio.Semaphore(4)
+
+        async def audit(channel_id):
+            async with semaphore:
+                channel = db.one("SELECT * FROM channels WHERE channel_id = ?",
+                                 (channel_id,))
+                if not channel:
+                    return
+                entries = db.rows(
+                    "SELECT video_id, published_at FROM videos WHERE channel_id = ? "
+                    "AND state = 'new' AND duration IS NULL", (channel_id,))
+                recent = any(_ts(entry["published_at"]) > time.time() - 2 * 86400
+                             for entry in entries)
+                await _audit_channel(channel, entries, force=recent)
+
+        await asyncio.gather(*(audit(row["channel_id"]) for row in pending))
+
     owned_playlists = _playlist_ids("owned_playlists")
     if owned_playlists:
         placeholders = ",".join("?" for _ in owned_playlists)
@@ -587,7 +626,6 @@ async def match(job: str = "match") -> str:
         db.run("UPDATE videos SET error = ? WHERE id = ?",
                (reason or "filtered", broken["id"]))
 
-    max_age_days = db.get_int("max_age_days", 90)
     cutoff = time.time() - max_age_days * 86400 if max_age_days > 0 else 0
 
     todo = []
