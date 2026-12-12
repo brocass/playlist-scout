@@ -633,9 +633,11 @@ async function checkOwnership() {
       box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Target playlist
         <code>${esc(data.target)}</code> belongs to the channel
         <b>${esc(data.target_owner.channel_title)}</b>
+        ${data.target_owner.channel_handle ? `<code>${esc(data.target_owner.channel_handle)}</code>` : ""}
         (<code>${esc(data.target_owner.channel_id)}</code>), but you are connected as
-        <b>${esc(data.account)}</b> (<code>${esc(data.account_id)}</code>) — a different
-        channel with the same name. Reconnect and pick the <i>other</i> entry in Google's
+        <b>${esc(data.account)}</b>
+        ${data.account_handle ? `<code>${esc(data.account_handle)}</code>` : ""}
+        (<code>${esc(data.account_id)}</code>) — a different channel with the same name. Reconnect and pick the <i>other</i> entry in Google's
         account chooser.</span>`;
     } else {
       box.innerHTML = `<span class="dot bad"></span><span style="flex:1">Target playlist

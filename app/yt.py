@@ -275,7 +275,9 @@ async def account_info() -> dict:
     items = response.json().get("items") or []
     if not items:
         return {}
-    return {"id": items[0]["id"], "title": items[0]["snippet"]["title"]}
+    snippet = items[0]["snippet"]
+    return {"id": items[0]["id"], "title": snippet["title"],
+            "handle": snippet.get("customUrl") or ""}
 
 
 async def playlist_info(playlist_id: str) -> dict | None:
@@ -293,9 +295,23 @@ async def playlist_info(playlist_id: str) -> dict | None:
     if not items:
         return None
     snippet = items[0]["snippet"]
+    channel_id = snippet.get("channelId", "")
+    handle = ""
+    if channel_id:
+        async with httpx.AsyncClient(timeout=30) as client:
+            channel = await client.get(
+                f"{API_BASE}/channels",
+                params={"part": "snippet", "id": channel_id},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        if channel.status_code == 200:
+            found = channel.json().get("items") or []
+            if found:
+                handle = found[0]["snippet"].get("customUrl") or ""
     return {"title": snippet.get("title", ""),
-            "channel_id": snippet.get("channelId", ""),
-            "channel_title": snippet.get("channelTitle", "")}
+            "channel_id": channel_id,
+            "channel_title": snippet.get("channelTitle", ""),
+            "channel_handle": handle}
 
 
 async def my_playlists() -> dict:

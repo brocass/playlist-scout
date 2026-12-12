@@ -115,6 +115,7 @@ async def api_youtube_check():
         "connected": True,
         "account": me.get("title", ""),
         "account_id": me.get("id", ""),
+        "account_handle": me.get("handle", ""),
         "target": target,
         "count": len(playlists),
         "owned": any(item["id"] == target for item in playlists),
