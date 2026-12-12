@@ -469,6 +469,10 @@ function renderForm(tab) {
   if (tab === 'youtube') {
     const oauth = state.boot?.oauth || {};
     const playlists = stats.playlists || [];
+    const currentRedirect = `${location.origin}/oauth/callback`;
+    const storedRedirect = oauth.redirect || "";
+    const redirectShown = storedRedirect || currentRedirect;
+    const mismatch = storedRedirect && storedRedirect !== currentRedirect;
     body.innerHTML = `
       <div class="status">
         <span class="dot ${oauth.connected ? 'ok' : 'bad'}"></span>
@@ -477,7 +481,20 @@ function renderForm(tab) {
           : 'Not connected — adding to a playlist needs a one-time Google consent'}</span>
         ${oauth.connected
           ? '<button class="btn small" id="disconnect">Disconnect</button>'
-          : '<a class="btn small primary" href="/oauth/start">Connect YouTube</a>'}
+          : '<button class="btn small primary" id="connect">Connect YouTube</button>'}
+      </div>
+      ${oauth.error ? `<div class="status"><span class="dot bad"></span>
+        <span style="flex:1">${esc(oauth.error)}</span></div>` : ''}
+      ${mismatch ? `<div class="status"><span class="dot bad"></span>
+        <span style="flex:1">The saved redirect URI is <code>${esc(storedRedirect)}</code>
+        but you are browsing from <code>${esc(currentRedirect)}</code>. Google requires
+        them to match exactly.</span></div>` : ''}
+      <div class="field">
+        <label>Redirect URI — register exactly this in Google Cloud</label>
+        <div class="help"><code style="color:#f1f1f1">${esc(redirectShown)}</code><br>
+        If Google answers “redirect_uri_mismatch”, this exact string is not on the
+        client. If it answers “access_denied”, add your Google account as a test
+        user on the OAuth consent screen.</div>
       </div>
       ${field('oauth_client_id', 'OAuth client ID', 'From Google Cloud Console → Credentials → OAuth client (Web application).')}
       ${field('oauth_client_secret', 'OAuth client secret', '', { type: 'password' })}
@@ -546,6 +563,8 @@ function renderForm(tab) {
       renderForm('youtube');
     };
   }
+  const connect = $('#connect');
+  if (connect) connect.onclick = connectYouTube;
 }
 
 function collectDraft() {
@@ -558,7 +577,7 @@ function collectDraft() {
   });
 }
 
-async function saveSettings() {
+async function persistSettings() {
   collectDraft();
   const payload = {};
   const secretKeys = ['oauth_client_secret'];
@@ -567,15 +586,40 @@ async function saveSettings() {
     if (secretKeys.includes(key) && !value) return;
     payload[key] = value;
   });
+  await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
+  await loadBoot();
+}
+
+async function saveSettings() {
   try {
-    await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
+    await persistSettings();
     $('#saveMsg').textContent = 'Saved';
     setTimeout(() => { $('#saveMsg').textContent = ''; }, 2000);
-    await loadBoot();
     renderForm(currentTab);
   } catch (error) {
     toast(error.message, true);
   }
+}
+
+async function connectYouTube() {
+  const idField = $('#modalBody [data-key="oauth_client_id"]');
+  const secretField = $('#modalBody [data-key="oauth_client_secret"]');
+  const savedSecret = state.boot?.settings?.oauth_client_secret;
+  if (!idField || !idField.value.trim()) {
+    toast('Paste the client ID first', true);
+    return;
+  }
+  if (!(secretField && secretField.value.trim()) && !savedSecret) {
+    toast('Paste the client secret first', true);
+    return;
+  }
+  try {
+    await persistSettings();
+  } catch (error) {
+    toast(error.message, true);
+    return;
+  }
+  location.href = '/oauth/start';
 }
 
 /* ---------------------------------------------------------------- artists */
@@ -739,6 +783,13 @@ function wire() {
     };
   });
 
+  $('#modalBody').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
+      event.preventDefault();
+      saveSettings();
+    }
+  });
+
   $('#pAdd').onclick = () => {
     const item = state.items[state.idx];
     if (item) addItem(item.video_id);
@@ -788,8 +839,10 @@ async function init() {
     const messages = {
       connected: 'YouTube connected',
       missing_client: 'Add an OAuth client id and secret first',
-      exchange_failed: 'Google rejected the connection — check the redirect URI',
-      state_mismatch: 'Connection expired, try again',
+      exchange_failed: 'Google rejected the connection — check the client secret and redirect URI',
+      state_mismatch: 'That connection attempt expired — try again',
+      access_denied: 'Google blocked the consent screen — add your account as a test user, then retry',
+      redirect_uri_mismatch: 'Google says the redirect URI does not match the one registered',
     };
     toast(messages[oauth] || oauth, !['connected'].includes(oauth));
     if (oauth !== 'connected') openSettings('youtube');

@@ -5,6 +5,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
@@ -75,6 +76,8 @@ def bootstrap():
             "account": db.get_setting("oauth_account", ""),
             "has_client": bool(db.get_setting("oauth_client_id")
                                and db.get_setting("oauth_client_secret")),
+            "error": db.get_setting("oauth_error", ""),
+            "redirect": db.get_setting("oauth_redirect", ""),
         },
         "running": [name for name in jobs.RUNNING if jobs.is_running(name)],
     }
@@ -381,10 +384,14 @@ async def oauth_start(request: Request):
     client_id = db.get_setting("oauth_client_id")
     if not client_id or not db.get_setting("oauth_client_secret"):
         return RedirectResponse("/?oauth=missing_client")
+    base = config.PUBLIC_URL or str(request.base_url).rstrip("/")
+    current = f"{base}/oauth/callback"
     redirect = db.get_setting("oauth_redirect")
-    if not redirect:
-        base = config.PUBLIC_URL or str(request.base_url).rstrip("/")
-        redirect = f"{base}/oauth/callback"
+    # a saved URI from another host would fail at Google, so follow the host
+    # the browser is actually using unless PUBLIC_URL pins it
+    if not redirect or (not config.PUBLIC_URL
+                        and urlsplit(redirect).netloc != urlsplit(current).netloc):
+        redirect = current
     db.set_setting("oauth_redirect", redirect)
     state = secrets.token_urlsafe(24)
     db.set_setting("oauth_state", state)
@@ -397,6 +404,7 @@ async def oauth_callback(code: str = "", state: str = "", error: str = ""):
         return RedirectResponse(f"/?oauth={error}")
     if not code or state != db.get_setting("oauth_state"):
         return RedirectResponse("/?oauth=state_mismatch")
+    db.set_setting("oauth_error", "")
     try:
         payload = await yt.exchange_code(code)
         db.set_setting("oauth_refresh_token", payload.get("refresh_token", ""))
