@@ -309,7 +309,7 @@ select.sort:focus { outline: none; border-color: #555; }
 
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-.field input[type=text], .field input[type=password], .field input[type=number], .field textarea, .field select {
+.field input, .field textarea, .field select {
   width: 100%; background: #111; border: 1px solid #333; border-radius: 8px;
   padding: 8px 10px; outline: none;
 }

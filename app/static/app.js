@@ -533,8 +533,8 @@ function renderForm(tab) {
       </div>
       <div class="field">
         <label>Must contain (regex)</label>
-        <input data-key="require_patterns" value="${esc(state.draft.require_patterns || '')}"
-          placeholder="e.g. video|official">
+        <input type="text" data-key="require_patterns" spellcheck="false" autocomplete="off"
+          value="${esc(state.draft.require_patterns || '')}" placeholder="e.g. video|official">
         <div class="help">Only titles matching this are offered. Case-insensitive, matched
         against the whole title including the artist name. Leave empty for no requirement.</div>
       </div>
