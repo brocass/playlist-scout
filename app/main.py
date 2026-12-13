@@ -423,6 +423,10 @@ async def api_ignore_artist(artist_id: int, request: Request):
     if ignored:
         db.run("UPDATE videos SET state = 'filtered', error = 'artist ignored' "
                "WHERE artist_id = ? AND state = 'new'", (artist_id,))
+    else:
+        db.run("UPDATE videos SET state = 'new', error = NULL WHERE artist_id = ? "
+               "AND state = 'filtered' AND error = 'artist ignored'", (artist_id,))
+        jobs.start("match", jobs.match)
     return {"ok": True}
 
 
@@ -474,6 +478,11 @@ def api_toggle_channel(channel_row_id: int):
     if not enabled:
         db.run("UPDATE videos SET state = 'filtered', error = 'channel disabled' "
                "WHERE channel_id = ? AND state = 'new'", (row["channel_id"],))
+    else:
+        db.run("UPDATE videos SET state = 'new', error = NULL WHERE channel_id = ? "
+               "AND state = 'filtered' AND error = 'channel disabled'",
+               (row["channel_id"],))
+        jobs.start("match", jobs.match)
     return {"ok": True}
 
 

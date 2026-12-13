@@ -609,6 +609,14 @@ def _title_ok(title: str, exclude_re=None, require_re=None, exclude_shorts=True)
 
 async def match(job: str = "match") -> str:
     """Classify new videos: owned, filtered, or ready for review."""
+    # durable rules: re-applying filters must not resurrect these
+    db.run("UPDATE videos SET state = 'filtered', error = 'artist ignored' "
+           "WHERE state = 'new' AND artist_id IN "
+           "(SELECT id FROM artists WHERE ignored = 1)")
+    db.run("UPDATE videos SET state = 'filtered', error = 'channel removed or disabled' "
+           "WHERE state = 'new' AND channel_id IS NOT NULL AND channel_id NOT IN "
+           "(SELECT channel_id FROM channels WHERE enabled = 1)")
+
     max_age_days = db.get_int("max_age_days", 90)
     if max_age_days > 0:
         cutoff_iso = (datetime.now(timezone.utc)
