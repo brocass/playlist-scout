@@ -171,8 +171,13 @@ detection is exact forever.
 
 ```yaml
 # metube environment
-OUTPUT_TEMPLATE: "%(uploader)s - %(title)s [%(id)s].%(ext)s"
+OUTPUT_TEMPLATE: "%(title)s [%(id)s].%(ext)s"
+OUTPUT_TEMPLATE_PLAYLIST: "%(playlist_title)s/%(title)s [%(id)s].%(ext)s"
 ```
+
+Subscription downloads use the playlist template, manual ones the plain one.
+Most titles already read `Artist - Track (Official Video)`, so prefixing the
+uploader usually just duplicates the artist.
 
 The scanner understands both `Artist - Title.mp4` and
 `Artist - Title [dQw4w9WgXcQ].mp4`.
