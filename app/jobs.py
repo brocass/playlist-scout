@@ -19,6 +19,7 @@ JOB_LABELS = {
     "resolve_channels": "Find artist channels",
     "poll_feeds": "Check channels for new videos",
     "match": "Match against library",
+    "poll_channel": "Check a new channel",
     "sync_all": "Full sync",
 }
 
@@ -88,7 +89,9 @@ async def scan_library(job: str = "scan_library") -> str:
     removed = 0
     for name, row in existing.items():
         if name not in names and row["present"]:
-            db.run("UPDATE artists SET present = 0 WHERE name = ?", (name,))
+            # manually added artists have no folder, so never drop them
+            db.run("UPDATE artists SET present = 0 WHERE name = ? AND manual = 0",
+                   (name,))
             removed += 1
     db.job_progress(job, done=len(names))
     return f"{len(names)} artists ({added} new, {removed} missing)"
@@ -492,6 +495,32 @@ async def _audit_channel(row, entries, force: bool = False) -> None:
                "WHERE video_id = ? AND state = 'new'",
                ("not in the channel's video list (short, live or post)", video_id))
     db.run("UPDATE channels SET audited_at = ? WHERE id = ?", (db.now(), row["id"]))
+
+
+async def poll_channel(channel_id: str, job: str = "poll_channel") -> str:
+    """Fetch one channel and match its videos - used when adding an artist."""
+    row = db.one("SELECT c.*, a.name AS artist_name FROM channels c "
+                 "JOIN artists a ON a.id = c.artist_id WHERE c.channel_id = ?",
+                 (channel_id,))
+    if not row:
+        return "Unknown channel"
+    added = 0
+    async with httpx.AsyncClient(timeout=25, headers={"User-Agent": yt.USER_AGENT},
+                                 follow_redirects=True) as client:
+        feed = await yt.fetch_feed(client, channel_id)
+        for entry in feed["entries"]:
+            cur = db.run(
+                "INSERT OR IGNORE INTO videos "
+                "(video_id, channel_id, artist_id, title, published_at, thumb, "
+                "discovered_at, state) VALUES (?, ?, ?, ?, ?, ?, ?, 'new')",
+                (entry["video_id"], channel_id, row["artist_id"], entry["title"],
+                 entry["published_at"], entry["thumb"], db.now()))
+            added += cur.rowcount or 0
+    db.run("UPDATE channels SET last_polled = ?, last_error = NULL WHERE id = ?",
+           (db.now(), row["id"]))
+    await _audit_channel(row, feed["entries"], force=True)
+    await match("match")
+    return f"{added} videos from this channel"
 
 
 async def poll_feeds(job: str = "poll_feeds") -> str:

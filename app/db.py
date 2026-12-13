@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS artists (
     present INTEGER NOT NULL DEFAULT 1,
     ignored INTEGER NOT NULL DEFAULT 0,
     attempts INTEGER NOT NULL DEFAULT 0,
+    manual INTEGER NOT NULL DEFAULT 0,
     resolved_at TEXT,
     created_at TEXT,
     notes TEXT
@@ -126,7 +127,8 @@ def init() -> None:
     with _lock:
         con = connect()
         con.executescript(SCHEMA)
-        for statement in ("ALTER TABLE channels ADD COLUMN audited_at TEXT",):
+        for statement in ("ALTER TABLE channels ADD COLUMN audited_at TEXT",
+                          "ALTER TABLE artists ADD COLUMN manual INTEGER NOT NULL DEFAULT 0"):
             try:
                 con.execute(statement)
             except sqlite3.OperationalError:

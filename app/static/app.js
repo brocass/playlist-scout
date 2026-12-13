@@ -692,6 +692,17 @@ function renderArtists() {
   const data = state.artistData || { artists: [], total: 0 };
   const body = $('#modalBody');
   body.innerHTML = `
+    <div class="field" style="margin-bottom:14px">
+      <label>Add an artist that is not in your library</label>
+      <div class="inlineform">
+        <input id="newArtistName" placeholder="Artist name">
+        <input id="newArtistChannel" placeholder="Channel URL, @handle or UC… id">
+        <button class="btn small primary" id="addArtistBtn">Add</button>
+      </div>
+      <div class="help">The name is used for matching against your library; the
+      channel is polled like any artist found on disk. Adding without a channel
+      keeps it queued for automatic lookup.</div>
+    </div>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <input id="artistSearch" placeholder="Filter artists" value="${esc(state.artistQ)}"
         style="flex:1;min-width:180px;background:#111;border:1px solid #333;border-radius:8px;padding:7px 10px">
@@ -723,7 +734,13 @@ function renderArtists() {
     }
     artist.channels.forEach((channel) => {
       const chip = el('span', 'c' + (channel.enabled ? '' : ' off'));
-      const dot = el('b', '', channel.title || channel.channel_id);
+      const dot = document.createElement('a');
+      dot.href = `https://www.youtube.com/channel/${channel.channel_id}`;
+      dot.target = '_blank';
+      dot.rel = 'noopener noreferrer';
+      dot.title = 'Open this channel on YouTube';
+      dot.textContent = channel.title || channel.channel_id;
+      dot.onclick = (event) => event.stopPropagation();
       const meta = el('span', '', `${channel.kind} ${Math.round(channel.score * 100)}% · ${channel.videos}${channel.new_videos ? ` · ${channel.new_videos} new` : ''}`);
       const remove = el('span', 'x', '✕');
       remove.title = 'Remove channel';
@@ -778,10 +795,39 @@ function renderArtists() {
       });
       await loadArtists();
     };
-    acts.append(resolve, add, ignore);
+    if (artist.manual) {
+      const remove = el('button', 'btn small danger', 'Remove');
+      remove.onclick = async () => {
+        if (!confirm(`Remove ${artist.name} and its channels?`)) return;
+        await api(`/api/artists/${artist.id}`, { method: 'DELETE' });
+        await loadArtists();
+      };
+      acts.append(resolve, add, remove);
+    } else {
+      acts.append(resolve, add, ignore);
+    }
     row.append(left, acts);
     list.append(row);
   });
+
+  $('#addArtistBtn').onclick = async () => {
+    const name = $('#newArtistName').value.trim();
+    const channel = $('#newArtistChannel').value.trim();
+    if (!name) { toast('Give the artist a name', true); return; }
+    try {
+      const result = await api('/api/artists', {
+        method: 'POST', body: JSON.stringify({ name, channel }),
+      });
+      toast(result.channel_id
+        ? `${name} added — checking the channel now`
+        : `${name} added`);
+      $('#newArtistName').value = '';
+      $('#newArtistChannel').value = '';
+      await loadArtists();
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
 
   $('#artistSearch').oninput = (event) => {
     state.artistQ = event.target.value;

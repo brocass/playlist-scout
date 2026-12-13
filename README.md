@@ -134,6 +134,13 @@ The first poll after a fresh install is a backlog: every channel contributes its
 recent uploads, filtered to the last `max_age_days` (90 by default). After that
 each poll only adds genuinely new uploads.
 
+**Artists that are not in your library** (a new discovery, a guest artist, someone
+you haven't bought yet) can be added in Settings → Artists: type a name, paste a
+channel URL / `@handle` / `UC…` id, and it is polled like the rest. Leave the
+channel empty and the automatic lookup will try to find it. Each channel name is
+a link to its YouTube page, so you can confirm a mapping before trusting it.
+Manually added artists survive library rescans and can be removed outright.
+
 **When a channel is wrong** (ambiguous artist names are the usual reason):
 Settings → Artists → *Most new videos* sorts by how much a channel is
 contributing. Disabling a channel immediately hides its pending videos; removing

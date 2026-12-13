@@ -327,6 +327,10 @@ select.sort:focus { outline: none; border-color: #555; }
 .status .dot.ok { background: var(--green); }
 .status .dot.bad { background: var(--red); }
 
+.field .inlineform { display: flex; gap: 8px; flex-wrap: wrap; }
+.field .inlineform input { width: auto; flex: 1 1 170px; min-width: 0; }
+.field .inlineform .btn { flex: 0 0 auto; white-space: nowrap; }
+
 .playlistrow { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 5px 0; color: var(--muted); }
 .playlistrow code { color: var(--text); background: #111; border: 1px solid #2c2c2c; border-radius: 5px; padding: 1px 5px; }
 .tag { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #2a2a2a; color: var(--muted); }
@@ -342,7 +346,14 @@ select.sort:focus { outline: none; border-color: #555; }
   background: #202020; border: 1px solid #2e2e2e; border-radius: 10px;
   padding: 1px 7px; display: inline-flex; gap: 5px; align-items: center;
 }
-.chan .c b { color: var(--text); font-weight: 500; }
+.chan .c a {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px dotted #555;
+}
+.chan .c a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.chan .c a::after { content: " ↗"; font-size: 9px; color: var(--dim); }
 .chan .c.off { opacity: .5; }
 .chan .c .x { cursor: pointer; color: #777; }
 .chan .c .x:hover { color: #ff8a8a; }

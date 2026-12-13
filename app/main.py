@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, jobs, yt
+from . import config, db, jobs, normalize, yt
 
 STATIC = Path(__file__).parent / "static"
 
@@ -340,6 +340,7 @@ def api_artists(q: str = "", limit: int = 60, offset: int = 0,
             "id": row["id"],
             "name": row["name"],
             "ignored": bool(row["ignored"]),
+            "manual": bool(row["manual"]),
             "attempts": row["attempts"],
             "resolved_at": row["resolved_at"] or "",
             "notes": row["notes"] or "",
@@ -358,6 +359,60 @@ def api_artists(q: str = "", limit: int = 60, offset: int = 0,
             } for c in channels],
         })
     return {"artists": artists, "total": total}
+
+
+@app.post("/api/artists")
+async def api_add_artist(request: Request):
+    payload = await request.json()
+    name = (payload.get("name") or "").strip()
+    value = (payload.get("channel") or "").strip()
+    if not name:
+        raise HTTPException(400, "An artist name is required")
+    if db.one("SELECT id FROM artists WHERE name = ?", (name,)):
+        raise HTTPException(400, f"{name} is already in the list - use + channel "
+                                 "on that row instead")
+    channel_id = ""
+    if value:
+        try:
+            channel_id = await asyncio.wait_for(
+                asyncio.to_thread(yt.resolve_channel, value), 60)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(400, f"Could not read that channel: {exc}") from exc
+    db.run("INSERT INTO artists (name, norm, present, ignored, attempts, manual, "
+           "created_at, resolved_at) VALUES (?, ?, 1, 0, 1, 1, ?, ?)",
+           (name, normalize.norm_artist(name), db.now(),
+            db.now() if channel_id else None))
+    artist_id = db.one("SELECT id FROM artists WHERE name = ?", (name,))["id"]
+    if channel_id:
+        title = ""
+        try:
+            async with httpx.AsyncClient(timeout=20,
+                                         headers={"User-Agent": yt.USER_AGENT}) as client:
+                feed = await yt.fetch_feed(client, channel_id)
+            title = feed.get("title") or ""
+        except Exception:  # noqa: BLE001
+            pass
+        db.run("INSERT OR IGNORE INTO channels "
+               "(artist_id, channel_id, title, kind, score, enabled, auto) "
+               "VALUES (?, ?, ?, 'manual', 1.0, 1, 0)",
+               (artist_id, channel_id, title or channel_id))
+        jobs.start("poll_channel", jobs.poll_channel, channel_id=channel_id)
+    return {"ok": True, "artist_id": artist_id, "channel_id": channel_id}
+
+
+@app.delete("/api/artists/{artist_id}")
+def api_delete_artist(artist_id: int):
+    row = db.one("SELECT manual FROM artists WHERE id = ?", (artist_id,))
+    if not row:
+        raise HTTPException(404, "Unknown artist")
+    if not row["manual"]:
+        raise HTTPException(400, "Library artists come from the folder scan; "
+                                 "ignore them instead")
+    db.run("DELETE FROM videos WHERE artist_id = ?", (artist_id,))
+    db.run("DELETE FROM artists WHERE id = ?", (artist_id,))
+    return {"ok": True}
 
 
 @app.post("/api/artists/{artist_id}/ignore")
