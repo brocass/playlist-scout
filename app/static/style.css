@@ -299,7 +299,13 @@ select.sort:focus { outline: none; border-color: #555; }
   padding: 8px 12px; color: var(--muted); cursor: pointer; font-size: 13px;
 }
 .tabs button.active { color: var(--text); border-bottom-color: #f1f1f1; }
-.sheet .body { padding: 18px; overflow-y: auto; flex: 1; }
+.sheet .body {
+  padding: 18px; overflow-y: auto; flex: 1;
+  scrollbar-width: thin; scrollbar-color: #3a3a3a transparent;
+}
+.sheet .body::-webkit-scrollbar { width: 10px; }
+.sheet .body::-webkit-scrollbar-track { background: transparent; }
+.sheet .body::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 6px; }
 .sheet .foot {
   padding: 12px 18px; border-top: 1px solid var(--line);
   display: flex; gap: 8px; align-items: center; justify-content: flex-end;

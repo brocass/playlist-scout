@@ -899,6 +899,9 @@ async def scheduler_loop() -> None:
                     start("resolve_channels", resolve_channels)
         except Exception as exc:  # noqa: BLE001 - keep the loop alive
             db.set_setting("scheduler_error", f"{type(exc).__name__}: {exc}"[:300])
+        else:
+            if db.get_setting("scheduler_error"):
+                db.set_setting("scheduler_error", "")
         await asyncio.sleep(60)
 
 
