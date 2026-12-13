@@ -20,6 +20,7 @@ JOB_LABELS = {
     "poll_feeds": "Check channels for new videos",
     "match": "Match against library",
     "poll_channel": "Check a new channel",
+    "promote": "Move downloaded videos",
     "sync_all": "Full sync",
 }
 
@@ -753,11 +754,99 @@ async def sync_all(job: str = "sync_all") -> str:
     return " | ".join(parts)
 
 
+async def promote(job: str = "promote") -> str:
+    """Move finished downloads from the target playlist to the completed one."""
+    source = db.get_setting("target_playlist") or ""
+    destination = db.get_setting("completed_playlist") or ""
+    if not db.get_int("auto_move", 1):
+        return "automatic moves are off"
+    if not source or not destination or source == destination:
+        return "no completed playlist configured"
+    if not db.get_setting("oauth_refresh_token"):
+        return "YouTube is not connected"
+    waiting = db.rows("SELECT video_id, title FROM playlist_items "
+                      "WHERE playlist = ? ORDER BY position", (source,))
+    if not waiting:
+        return "nothing waiting in the target playlist"
+
+    moved, errors = 0, []
+    for item in waiting:
+        if moved >= 15:  # 100 quota units each; stay under the daily cap
+            break
+        video_id = item["video_id"]
+        path = None
+        exact = db.one("SELECT path FROM local_files WHERE video_id = ?", (video_id,))
+        if exact:
+            path = exact["path"]
+        else:
+            row = db.one(
+                "SELECT v.title, a.name AS artist_name FROM videos v "
+                "LEFT JOIN artists a ON a.id = v.artist_id WHERE v.video_id = ?",
+                (video_id,))
+            artist_name = (row["artist_name"] if row and row["artist_name"] else "")
+            video_title = (row["title"] if row and row["title"] else "")
+            if not artist_name:
+                # videos added to the playlist by hand have no row of their own
+                parts = normalize.split_artist_title(item["title"] or "")
+                if parts:
+                    artist_name, video_title = parts
+            artist_key = normalize.norm_artist(artist_name or "")
+            if artist_key:
+                candidates = [
+                    (local["title_key"], local["path"]) for local in db.rows(
+                        "SELECT title_key, path FROM local_files WHERE artist_key = ?",
+                        (artist_key,))
+                ]
+                found = normalize.best_match(
+                    artist_key, video_title or item["title"] or "", candidates,
+                    threshold=0.92)
+                if found:
+                    path = found[0]
+        if not path:
+            continue
+
+        already = db.one("SELECT 1 FROM playlist_items WHERE playlist = ? "
+                         "AND video_id = ?", (destination, video_id))
+        if not already:
+            error = await yt.playlist_insert(video_id, destination)
+            if error:
+                errors.append(error)
+                db.run("UPDATE videos SET error = ? WHERE video_id = ?",
+                       (error, video_id))
+                if "quota" in error.lower():
+                    break
+                continue
+        error = await yt.playlist_remove(video_id, source)
+        if error:
+            errors.append(error)
+            continue
+
+        db.run("INSERT OR REPLACE INTO playlist_items "
+               "(playlist, video_id, title, position, synced_at) "
+               "VALUES (?, ?, ?, 0, ?)", (destination, video_id, item["title"],
+                                          db.now()))
+        db.run("DELETE FROM playlist_items WHERE playlist = ? AND video_id = ?",
+               (source, video_id))
+        db.run("UPDATE videos SET state = 'owned', owned_path = ?, error = NULL "
+               "WHERE video_id = ?", (path, video_id))
+        moved += 1
+        await asyncio.sleep(0.3)
+
+    db.run("UPDATE playlist_meta SET count = (SELECT COUNT(*) FROM playlist_items "
+           "WHERE playlist = playlist_meta.playlist) WHERE playlist IN (?, ?)",
+           (source, destination))
+    summary = f"{moved} moved to the completed playlist"
+    if errors:
+        summary += f", {len(errors)} errors - {errors[0][:80]}"
+    return summary
+
+
 SCHEDULE = [
     ("scan_library", "library_scan_hours"),
     ("scan_videos", "videos_scan_hours"),
     ("sync_playlists", "playlist_sync_hours"),
     ("poll_feeds", "poll_interval_hours"),
+    ("promote", "promote_hours"),
 ]
 
 RESOLVE_GAP_SECONDS = 20

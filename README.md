@@ -147,6 +147,22 @@ contributing. Disabling a channel immediately hides its pending videos; removing
 it forgets it, and `+ channel` accepts a channel URL, `@handle` or `UC…` id.
 Artists with no channel at all are listed under *No channel yet*.
 
+## Moving finished downloads
+
+Once MeTube has downloaded something, the pending entry is dead weight. Set a
+**Move to when downloaded** playlist and the app will insert the video there and
+remove it from the target playlist, but only after a matching file actually
+exists in your video folder.
+
+- Matching is exact when the filename contains the video id
+  (`Artist - Title [dQw4w9WgXcQ].mp4`), otherwise artist + title with a 0.92
+  similarity floor.
+- Each move costs 100 quota units (insert + lookup + delete), so at most 15 are
+  done per run. The hourly job works through a backlog over a few hours;
+  **Move downloaded now** starts a run on demand.
+- Nothing is moved that has no local file, so an item stays in the pending
+  playlist until MeTube finishes it.
+
 ## The MeTube half of the loop
 
 MeTube already turns playlist entries into files, so nothing changes there.

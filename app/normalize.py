@@ -81,7 +81,7 @@ def token_overlap(a: str, b: str) -> float:
     return len(left & right) / len(left | right)
 
 
-def best_match(artist_norm: str, cand_title: str, candidates):
+def best_match(artist_norm: str, cand_title: str, candidates, threshold: float = 0.84):
     """Pick the best local title for a candidate video.
 
     ``candidates`` is a list of ``(title_norm, payload)``. Returns
@@ -102,7 +102,7 @@ def best_match(artist_norm: str, cand_title: str, candidates):
                         token_overlap(variant, title_norm))
             if best is None or score > best[1]:
                 best = (payload, score)
-    if best and best[1] >= 0.84:
+    if best and best[1] >= threshold:
         return best
     return None
 

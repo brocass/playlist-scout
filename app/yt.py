@@ -337,6 +337,37 @@ async def my_playlists() -> dict:
     return {"playlists": items}
 
 
+async def playlist_remove(video_id: str, playlist_id: str) -> str | None:
+    """Remove a video from a playlist. Returns an error string on failure."""
+    token = await access_token()
+    headers = {"Authorization": f"Bearer {token}"}
+    async with httpx.AsyncClient(timeout=30) as client:
+        found = await client.get(
+            f"{API_BASE}/playlistItems",
+            params={"part": "id", "playlistId": playlist_id, "videoId": video_id},
+            headers=headers,
+        )
+        if found.status_code != 200:
+            return f"{found.status_code}: {found.text[:160]}"
+        items = found.json().get("items") or []
+        if not items:
+            return None  # already gone
+        removed = await client.delete(
+            f"{API_BASE}/playlistItems",
+            params={"id": items[0]["id"]},
+            headers=headers,
+        )
+    if removed.status_code in (200, 204):
+        return None
+    try:
+        reasons = [e.get("reason") for e in removed.json()["error"]["errors"]]
+    except Exception:  # noqa: BLE001
+        reasons = []
+    if "quotaExceeded" in reasons:
+        return "YouTube API daily quota exhausted - try again tomorrow"
+    return f"{removed.status_code}: {removed.text[:160]}"
+
+
 async def playlist_insert(video_id: str, playlist_id: str) -> str | None:
     """Add a video to a playlist. Returns an error string on failure."""
     token = await access_token()

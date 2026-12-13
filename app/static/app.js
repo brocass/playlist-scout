@@ -511,6 +511,19 @@ function renderForm(tab) {
         ${field('owned_playlists', 'Playlists that mean “already downloaded”', 'Comma separated playlist ids.')}
       </div>
       ${field('sync_playlists', 'Playlists to read', 'Comma separated ids; these are checked for duplicates.')}
+      <div class="grid2">
+        ${field('completed_playlist', 'Move to when downloaded', 'Accepted videos are inserted here and removed from the playlist above once a matching file exists in your video folder.')}
+        ${field('promote_hours', 'Check finished downloads every (hours)', '0 disables the automatic check.', { type: 'number', min: 0 })}
+      </div>
+      <div class="check">
+        <input type="checkbox" data-key="auto_move" ${String(state.draft.auto_move) === '1' ? 'checked' : ''}>
+        <label>Move completed videos automatically</label>
+      </div>
+      <div class="field">
+        <label>Manual move</label>
+        <button class="btn small" data-job="promote">Move downloaded now</button>
+        <div class="help">Only videos that already have a file in your video folder are moved.</div>
+      </div>
       <div class="field">
         <label>Known playlists</label>
         ${playlists.length ? playlists.map((playlist) => `
