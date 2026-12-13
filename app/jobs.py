@@ -764,6 +764,12 @@ async def promote(job: str = "promote") -> str:
         return "no completed playlist configured"
     if not db.get_setting("oauth_refresh_token"):
         return "YouTube is not connected"
+    # files may have arrived since the last scheduled index pass
+    try:
+        await scan_videos(job)
+    except Exception:  # noqa: BLE001 - a missing folder should not block moves
+        pass
+
     waiting = db.rows("SELECT video_id, title FROM playlist_items "
                       "WHERE playlist = ? ORDER BY position", (source,))
     if not waiting:
